@@ -50,48 +50,49 @@ def test_leads_are_14_to_37_hours():
         assert (hh[-1] - baselines.decision_origin(day)) / pd.Timedelta(hours=1) == last
 
 
-# ---- 1-hour lag rule -------------------------------------------------------------------------------------
+# ---- usable-hour rule: end >= 2 h before the origin (stamp <= origin - 3 h) -------------------------------------------------------------------------------------
 @pytest.mark.parametrize("day", [date(2024, 6, 15), date(2024, 5, 20), date(2024, 7, 20)])
-def test_lag_rule_last_usable_hour_ends_one_hour_before_origin(day):
+def test_lag_rule_last_usable_hour_ends_two_hours_before_origin(day):
     h = make_hourly()
     origin = baselines.decision_origin(day)
     lu = baselines.last_usable_hour(day)
-    assert lu == origin - pd.Timedelta(hours=2)
-    assert lu + pd.Timedelta(hours=1) == origin - pd.Timedelta(hours=1)  # its end is exactly 1 h before origin
+    assert lu == origin - pd.Timedelta(hours=3)
+    assert lu + pd.Timedelta(hours=1) == origin - pd.Timedelta(hours=2)  # its end is exactly 2 h before origin
+    assert lu.tz_convert(baselines.TZ).hour == 7  # 07:00 America/Chicago on D-1
     inp = backtest.origin_inputs(h, day, window_days=30)
     assert inp["window"].index.max() == lu and len(inp["window"]) == 30 * 24
     assert inp["df_history"].index.max() == lu
-    # the hour that ends only 0 h before the origin, and the origin hour itself, are not usable
-    for bad in (origin - pd.Timedelta(hours=1), origin):
+    # the hours stamped origin-2h and origin-1h (ending 1 h and 0 h before the origin) and the origin are not usable
+    for bad in (origin - pd.Timedelta(hours=2), origin - pd.Timedelta(hours=1), origin):
         assert bad not in inp["window"].index
 
 
 def test_lag_rule_boundary_hours():
-    """Hour stamped origin-2h is an input (changing it changes the window); origin-1h is not."""
+    """Hour stamped origin-3h is an input (changing it changes the window); origin-2h is not."""
     day, h = date(2024, 6, 15), make_hourly()
     origin = baselines.decision_origin(day)
     base = backtest.origin_inputs(h, day, window_days=30)
     p = h.copy()
-    p.loc[origin - pd.Timedelta(hours=1), "demand"] = 1e9
+    p.loc[origin - pd.Timedelta(hours=2), "demand"] = 1e9
     assert backtest.origin_inputs(p, day, window_days=30)["window"].equals(base["window"])
     q = h.copy()
-    q.loc[origin - pd.Timedelta(hours=2), "demand"] = 1e9
+    q.loc[origin - pd.Timedelta(hours=3), "demand"] = 1e9
     assert not backtest.origin_inputs(q, day, window_days=30)["window"].equals(base["window"])
 
 
 def test_naive_falls_back_to_older_day_for_hours_not_yet_usable():
     day, h = date(2024, 6, 15), make_hourly(unique=True)
-    lu = baselines.last_usable_hour(day)  # 2024-06-14 13:00Z = 08:00 CDT on D-1
+    lu = baselines.last_usable_hour(day)  # 2024-06-14 12:00Z = 07:00 CDT on D-1
     f, depth = baselines.seasonal_naive(h["demand"], day, 1, lu, return_depth=True)
     hours = baselines.day_hours(day)
     loc = hours.tz_convert(baselines.TZ)
     for k in range(24):
         assert loc[k].hour == k
-        src = hours[k] - pd.Timedelta(hours=24 if k <= 8 else 48)  # no DST in June
-        assert depth[k] == (1 if k <= 8 else 2)
+        src = hours[k] - pd.Timedelta(hours=24 if k <= 7 else 48)  # no DST in June
+        assert depth[k] == (1 if k <= 7 else 2)
         assert f.iloc[k] == h.loc[src, "demand"]
         assert src <= lu
-    assert (depth == 1).sum() == 9 and (depth == 2).sum() == 15
+    assert (depth == 1).sum() == 8 and (depth == 2).sum() == 16
     # 168: D-7 is always long before the origin -> never falls back
     f7, d7 = baselines.seasonal_naive(h["demand"], day, 7, lu, return_depth=True)
     assert (d7 == 1).all() and f7.iloc[5] == h.loc[hours[5] - pd.Timedelta(days=7), "demand"]
@@ -153,4 +154,4 @@ def test_no_leakage_stat_model_forecast_identical():
     a = backtest._forward(AutoETS(season_length=24, model="ANA").fit(y), y, np.asarray(steps))
     b = backtest._forward(AutoETS(season_length=24, model="ANA").fit(y2), y2, np.asarray(steps))
     np.testing.assert_array_equal(a, b)
-    assert steps.min() == 16 and a.shape == (24, 5)
+    assert steps.min() == 17 and a.shape == (24, 5)

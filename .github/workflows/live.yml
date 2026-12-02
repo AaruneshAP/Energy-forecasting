@@ -1,0 +1,72 @@
+name: live-forecast
+
+# Daily day-ahead forecast record. Origin = 10:00 America/Chicago on D-1. The snapshot saves a record only when
+# the Chicago time is in [09:15, 10:00); every other run logs "outside window" and writes nothing.
+#   cron (UTC)  winter CST (UTC-6)  summer CDT (UTC-5)
+#   14:00       08:00 (outside)     09:00 (outside)
+#   14:30       08:30 (outside)     09:30 (INSIDE)
+#   15:00       09:00 (outside)     10:00 (outside, at the origin)
+#   15:30       09:30 (INSIDE)      10:30 (outside)
+# Exactly one slot is inside the window each day, in both seasons. The snapshot is idempotent.
+on:
+  schedule:
+    - cron: "0 14 * * *"
+    - cron: "30 14 * * *"
+    - cron: "0 15 * * *"
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-record
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+    steps:
+      - name: Check out code (default branch)
+        uses: actions/checkout@v4
+
+      - name: Check out the live-record branch
+        uses: actions/checkout@v4
+        with:
+          ref: live-record
+          path: live-record
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Restore history cache (EIA demand, previous-day weather)
+        uses: actions/cache@v4
+        with:
+          path: data/live_cache
+          key: live-cache-${{ github.run_id }}
+          restore-keys: live-cache-
+
+      - name: Snapshot (forecast for tomorrow)
+        run: uv run python scripts/live_snapshot.py --records live-record/records
+
+      - name: Score completed days
+        run: uv run python scripts/live_score.py --records live-record/records --scorecard live-record/scorecard.md
+
+      - name: Commit to live-record (one commit per day)
+        working-directory: live-record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "live record $(TZ=America/Chicago date +%F)"
+            git push origin live-record
+          fi

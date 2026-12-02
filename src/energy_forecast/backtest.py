@@ -46,7 +46,7 @@ def refit_schedule(days: list[date]) -> list[list[date]]:
 
 def origin_inputs(hourly: pd.DataFrame, day: date, window_days: int = WINDOW_DAYS) -> dict:
     """Everything a forecast for `day`, issued at the decision time, may see: demand and DF with hour-beginning
-    stamps <= last usable hour (origin - 2h). The DF value for `day` is the benchmark, not an input."""
+    stamps <= last usable hour (origin - 3h). The DF value for `day` is the benchmark, not an input."""
     origin = baselines.decision_origin(day)
     lu = baselines.last_usable_hour(day)
     demand = hourly["demand"].loc[hourly.index <= lu]

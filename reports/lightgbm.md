@@ -29,7 +29,7 @@ Source: <https://open-meteo.com/en/docs/previous-runs-api> (read 2026-12-02). Qu
 
 Population weights: US Census Bureau metro-area figures, houston 7,149,604, dallas 7,637,398, san_antonio 2,558,115, austin 2,283,379. Source: https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/metro/totals/cbsa-est2023-alldata.csv (ESTIMATESBASE2020), the April 1 2020 estimates base (built from the 2020 Census), 2023 CBSA delineations.
 
-Demand lag handling: usable means stamp <= origin - 2 h (hour-beginning stamps, so the hour ended at least 1 h before the origin). Target hours 00:00-08:00 local read D-1; hours 09:00-23:00 read D-2 (D-1 has not ended yet). A wall-clock hour that does not exist (02:00 on the spring-forward day) is skipped to the next older day; the repeated 01:00 on a fall-back day uses the standard-time occurrence. A genuinely missing value is never filled; the row is dropped.
+Demand lag handling: usable means stamp <= origin - 3 h (hour-beginning stamps, so the hour ended at least 2 h before the origin). Target hours 00:00-07:00 local read D-1; hours 08:00-23:00 read D-2 (D-1 has not ended yet). A wall-clock hour that does not exist (02:00 on the spring-forward day) is skipped to the next older day; the repeated 01:00 on a fall-back day uses the standard-time occurrence. A genuinely missing value is never filled; the row is dropped.
 
 **Weather lead rule.** previous_day1 (issued 24 h before the target hour) for target hours before 10:00 local on D; previous_day2 (48 h) from 10:00 local. Evidence, over the evaluation rows:
 
@@ -70,30 +70,30 @@ Every hour from 2024-01-20 to 2026-12-02 satisfies `valid time - 24 h x lead < o
 
 | refit origin day | forecasts until | days | training rows | training data ends (UTC) | fit seconds |
 |---|---|---|---|---|---|
-| 2025-01-20 | 2025-01-31 | 12 | 8769 | 2025-01-19 14:00 | 1.6 |
-| 2025-02-01 | 2025-02-28 | 28 | 9057 | 2025-01-31 14:00 | 1.6 |
-| 2025-03-01 | 2025-03-31 | 31 | 9729 | 2025-02-28 14:00 | 1.7 |
-| 2025-04-01 | 2025-04-30 | 30 | 10472 | 2025-03-31 13:00 | 1.7 |
-| 2025-05-01 | 2025-05-31 | 31 | 11192 | 2025-04-30 13:00 | 1.6 |
-| 2025-06-01 | 2025-06-30 | 30 | 11936 | 2025-05-31 13:00 | 2.0 |
-| 2025-07-01 | 2025-07-31 | 31 | 12656 | 2025-06-30 13:00 | 1.7 |
-| 2025-08-01 | 2025-08-31 | 31 | 13400 | 2025-07-31 13:00 | 1.9 |
-| 2025-09-01 | 2025-09-30 | 30 | 14144 | 2025-08-31 13:00 | 1.7 |
-| 2025-10-01 | 2025-10-31 | 31 | 14864 | 2025-09-30 13:00 | 1.9 |
-| 2025-11-01 | 2025-11-30 | 30 | 15608 | 2025-10-31 13:00 | 1.9 |
-| 2025-12-01 | 2025-12-31 | 31 | 16329 | 2025-11-30 14:00 | 2.0 |
-| 2026-01-01 | 2026-01-31 | 31 | 17073 | 2025-12-31 14:00 | 2.0 |
-| 2026-02-01 | 2026-02-28 | 28 | 17817 | 2026-01-31 14:00 | 2.1 |
-| 2026-03-01 | 2026-03-31 | 31 | 18489 | 2026-02-28 14:00 | 2.0 |
-| 2026-04-01 | 2026-04-30 | 30 | 19232 | 2026-03-31 13:00 | 2.2 |
-| 2026-05-01 | 2026-05-31 | 31 | 19952 | 2026-04-30 13:00 | 2.1 |
-| 2026-06-01 | 2026-06-30 | 30 | 20696 | 2026-05-31 13:00 | 2.3 |
-| 2026-07-01 | 2026-07-31 | 31 | 21416 | 2026-06-30 13:00 | 2.3 |
-| 2026-08-01 | 2026-08-31 | 31 | 22160 | 2026-07-31 13:00 | 2.4 |
-| 2026-09-01 | 2026-09-30 | 30 | 22904 | 2026-08-31 13:00 | 2.3 |
-| 2026-10-01 | 2026-10-31 | 31 | 23624 | 2026-09-30 13:00 | 2.4 |
-| 2026-11-01 | 2026-11-30 | 30 | 24368 | 2026-10-31 13:00 | 2.5 |
-| 2026-12-01 | 2026-12-01 | 1 | 25089 | 2026-11-30 14:00 | 2.5 |
+| 2025-01-20 | 2025-01-31 | 12 | 8768 | 2025-01-19 13:00 | 1.6 |
+| 2025-02-01 | 2025-02-28 | 28 | 9056 | 2025-01-31 13:00 | 1.3 |
+| 2025-03-01 | 2025-03-31 | 31 | 9728 | 2025-02-28 13:00 | 1.4 |
+| 2025-04-01 | 2025-04-30 | 30 | 10471 | 2025-03-31 12:00 | 1.6 |
+| 2025-05-01 | 2025-05-31 | 31 | 11191 | 2025-04-30 12:00 | 1.5 |
+| 2025-06-01 | 2025-06-30 | 30 | 11935 | 2025-05-31 12:00 | 1.5 |
+| 2025-07-01 | 2025-07-31 | 31 | 12655 | 2025-06-30 12:00 | 1.6 |
+| 2025-08-01 | 2025-08-31 | 31 | 13399 | 2025-07-31 12:00 | 1.6 |
+| 2025-09-01 | 2025-09-30 | 30 | 14143 | 2025-08-31 12:00 | 1.8 |
+| 2025-10-01 | 2025-10-31 | 31 | 14863 | 2025-09-30 12:00 | 2.4 |
+| 2025-11-01 | 2025-11-30 | 30 | 15607 | 2025-10-31 12:00 | 1.8 |
+| 2025-12-01 | 2025-12-31 | 31 | 16328 | 2025-11-30 13:00 | 1.8 |
+| 2026-01-01 | 2026-01-31 | 31 | 17072 | 2025-12-31 13:00 | 2.0 |
+| 2026-02-01 | 2026-02-28 | 28 | 17816 | 2026-01-31 13:00 | 1.9 |
+| 2026-03-01 | 2026-03-31 | 31 | 18488 | 2026-02-28 13:00 | 2.1 |
+| 2026-04-01 | 2026-04-30 | 30 | 19231 | 2026-03-31 12:00 | 2.1 |
+| 2026-05-01 | 2026-05-31 | 31 | 19951 | 2026-04-30 12:00 | 2.1 |
+| 2026-06-01 | 2026-06-30 | 30 | 20695 | 2026-05-31 12:00 | 2.1 |
+| 2026-07-01 | 2026-07-31 | 31 | 21415 | 2026-06-30 12:00 | 2.2 |
+| 2026-08-01 | 2026-08-31 | 31 | 22159 | 2026-07-31 12:00 | 2.3 |
+| 2026-09-01 | 2026-09-30 | 30 | 22903 | 2026-08-31 12:00 | 2.2 |
+| 2026-10-01 | 2026-10-31 | 31 | 23623 | 2026-09-30 12:00 | 2.4 |
+| 2026-11-01 | 2026-11-30 | 30 | 24367 | 2026-10-31 12:00 | 2.4 |
+| 2026-12-01 | 2026-12-01 | 1 | 25088 | 2026-11-30 13:00 | 2.5 |
 
 Hyperparameters. Library: lightgbm 4.7.0, native `lgb.train`. One Booster per quantile (alpha = 0.05, 0.1, 0.5, 0.9, 0.95), `objective=quantile`, `num_boost_round=100`, no tuning, no early stopping, no categorical declaration (hour, dow, month are numeric). Parameters set by me: `{'objective': 'quantile', 'seed': 0, 'deterministic': True, 'force_row_wise': True, 'num_threads': 1, 'verbose': -1}` (seed, deterministic, force_row_wise and num_threads only make runs reproducible). Everything LightGBM actually used (read back from the fitted model; `alpha` shown for q=0.5):
 
@@ -117,23 +117,23 @@ MASE scale = Phase 2's per-origin in-sample MAE of naive-24 over the 365 days en
 
 | model | hours | MASE | avg pinball | CRPS | cov80 | cov90 | d_MASE | d_pinball | d_CRPS | d_cov80 | d_cov90 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| LightGBM quantile (day-ahead) | 16296 | 0.8301 | 692.8 | 1388.5 | 0.592 | 0.766 | 0.0000 | 0.0 | 0.0 | 0.000 | 0.000 |
-| Seasonal naive 24 | 16296 | 1.3074 | 1579.1 | 3158.3 | n/a | n/a | -0.4774 | -886.3 | -1769.8 | n/a | n/a |
-| AutoETS ZZA | 16296 | 1.3459 | 1105.7 | 2230.9 | 0.707 | 0.796 | -0.5158 | -412.9 | -842.5 | -0.114 | -0.030 |
-| MSTL 24+168 | 16296 | 1.3671 | 1145.3 | 2309.3 | 0.641 | 0.739 | -0.5371 | -452.5 | -920.8 | -0.049 | 0.027 |
+| LightGBM quantile (day-ahead) | 16296 | 0.8379 | 697.5 | 1398.4 | 0.590 | 0.764 | 0.0000 | 0.0 | 0.0 | 0.000 | 0.000 |
+| Seasonal naive 24 | 16296 | 1.3314 | 1608.1 | 3216.3 | n/a | n/a | -0.4935 | -910.6 | -1817.9 | n/a | n/a |
+| AutoETS ZZA | 16296 | 1.3487 | 1105.3 | 2230.3 | 0.725 | 0.809 | -0.5107 | -407.8 | -831.9 | -0.135 | -0.046 |
+| MSTL 24+168 | 16296 | 1.3808 | 1153.9 | 2326.7 | 0.644 | 0.742 | -0.5429 | -456.4 | -928.3 | -0.054 | 0.022 |
 
 This table replaces `reports/baselines_metrics.csv` for the comparison (same baselines, restricted to the Phase 3 evaluation hours). The EIA DF same-day benchmark is not scored here.
 
 ## 7. Quantile crossing
 
-Sorting is applied to every prediction. Rows (hours) where the raw five quantiles were not already non-decreasing: **5048 of 16344 (30.89%)** over all forecast hours; 5023 of 16296 (30.82%) on the scored hours. All reported metrics use the sorted values.
+Sorting is applied to every prediction. Rows (hours) where the raw five quantiles were not already non-decreasing: **4926 of 16344 (30.14%)** over all forecast hours; 4911 of 16296 (30.14%) on the scored hours. All reported metrics use the sorted values.
 
 ## 8. Runtime
 
-Total 213 s (3.6 min), single thread for LightGBM:
+Total 178 s (3.0 min), single thread for LightGBM:
 
 | stage | seconds |
 |---|---|
-| load + weather | 0.5 |
-| features | 149.0 |
-| fit + predict (5 quantiles x refits) | 63.4 |
+| load + weather | 0.4 |
+| features | 116.9 |
+| fit + predict (5 quantiles x refits) | 60.2 |

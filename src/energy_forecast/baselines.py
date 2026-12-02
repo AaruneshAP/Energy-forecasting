@@ -48,7 +48,8 @@ def inputs_before(series: pd.Series, origin: pd.Timestamp) -> pd.Series:
 
 
 DECISION_HOUR_LOCAL = 10      # 10:00 America/Chicago on D-1 (ERCOT day-ahead market close)
-EIA_LAG_HOURS = 1             # an hour must have ended at least this long before the origin to be usable
+EIA_LAG_HOURS = 2             # an hour must have ended at least this long before the origin to be usable
+                              # (1 h for EIA to publish it + 1 h margin)
 IST_OFFSET = pd.Timedelta(hours=5, minutes=30)  # IST = UTC+05:30 (no DST)
 
 
@@ -61,7 +62,7 @@ def decision_origin(day: date) -> pd.Timestamp:
 def last_usable_hour(day: date) -> pd.Timestamp:
     """Latest hour-beginning UTC stamp usable at the decision time. EIA hourly periods are treated as
     hour-beginning, so an hour ends at stamp + 1h; usable iff end <= origin - EIA_LAG_HOURS, i.e.
-    stamp <= origin - 1h - 1h = origin - 2h."""
+    stamp <= origin - 2h - 1h = origin - 3h (07:00 America/Chicago for the 10:00 origin)."""
     return decision_origin(day) - pd.Timedelta(hours=EIA_LAG_HOURS + 1)
 
 

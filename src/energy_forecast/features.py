@@ -3,7 +3,7 @@
 One forecast per local day D, issued at 10:00 America/Chicago on D-1 (the "origin"). Everything here is
 computed from information that exists at the origin:
 
-* demand: only hours whose end is >= 1 h before the origin (`baselines.last_usable_hour`); the function slices
+* demand: only hours whose end is >= 2 h before the origin (stamp <= origin - 3 h) (`baselines.last_usable_hour`); the function slices
   the series at that stamp before touching it, so later values cannot enter;
 * weather: Open-Meteo Previous Runs forecasts issued before the origin (see `weather_lead`);
 * calendar: functions of the target timestamp;

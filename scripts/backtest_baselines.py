@@ -98,7 +98,7 @@ def main() -> None:
     a = L.append
     a("# Baselines at the real decision time (Phase 2 addendum)\n")
     a("**This file replaces the earlier midnight-origin version** (forecast issued 00:00 Chicago on day D, DF "
-      "treated as available). The origin is now 10:00 America/Chicago on D-1, with an explicit 1-hour data lag. "
+      "treated as available). The origin is now 10:00 America/Chicago on D-1, with an explicit data lag (usable hours end at least 2 h before the origin). "
       "Models, 365-day window, monthly refit schedule and metrics are unchanged.\n")
     a("Decision time, all tables: **10:00 America/Chicago on D-1** = **21:30 IST in winter (CST, UTC-06:00)** or "
       "**20:30 IST in summer (CDT, UTC-05:00)**; IST is UTC+05:30. All stored timestamps are UTC; the deadline is "
@@ -133,9 +133,10 @@ def main() -> None:
     a(f"- Origin for target day D: 10:00 America/Chicago on D-1. Target: the hours of local day D. Leads observed: "
       f"{int(res.lead_h.min())} to {int(res.lead_h.max())} h (14 to 37 h on 24-hour days; the 23-hour and 25-hour "
       "DST days end at 36 and 38).")
-    a("- **Lag rule:** an actual-demand hour is usable only if its end is at least 1 hour before the origin. EIA "
-      "periods are treated as hour-beginning, so the last usable stamp is origin minus 2 h (08:00-09:00 Chicago on "
-      "D-1). If periods were hour-ending, one more hour would be admitted; I chose the stricter reading.")
+    a("- **Lag rule:** an actual-demand hour is usable only if its end is at least 2 hours before the origin (1 h "
+      "for EIA to publish it, 1 h margin). EIA periods are treated as hour-beginning, so the last usable stamp is "
+      "origin minus 3 h (07:00-08:00 Chicago on D-1). If periods were hour-ending, one more hour would be admitted; "
+      "I chose the stricter reading.")
     a("- **Seasonal naive:** per target hour, the most recent same local wall-clock hour (1-day steps for 24, 7-day "
       "steps for 168) whose stamp is usable.")
     a("- **AutoETS / MSTL:** fit on the 365-day window ending at the last usable hour; forecast steps counted from it.")
@@ -152,7 +153,7 @@ def main() -> None:
       f"{ev[ev.naive24_depth > 1].origin_day.nunique()} of {ev.origin_day.nunique()} | {DT_SHORT} |")
     a(f"| naive 168 | {n7} | {int(d168.get(1, 0))} | {int(n7 - d168.get(1, 0))} | {1 - d168.get(1, 0) / n7:.1%} | "
       f"{ev7[ev7.naive168_depth > 1].origin_day.nunique()} of {ev7.origin_day.nunique()} | {DT_SHORT} |")
-    a(f"\nnaive 24 depth counts (k = days back: hours): {dict(d24.to_dict())}. Hours of D-1 later than 08:00 local "
+    a(f"\nnaive 24 depth counts (k = days back: hours): {dict(d24.to_dict())}. Hours of D-1 later than 07:00 local "
       "are not yet usable at the origin, so those target hours use D-2 (effective lag 48 h).\n")
 
     a("## 3. Models\n")

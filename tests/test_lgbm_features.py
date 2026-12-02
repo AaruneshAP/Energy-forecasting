@@ -228,7 +228,7 @@ def test_lags_and_means(data):
     hours, lu = f.index, baselines.last_usable_hour(day)
     lh = f["hour_local"].to_numpy()
     for t, h, row in zip(hours, lh, f.itertuples()):
-        k = 1 if h <= 8 else 2  # hours 00-08 local on D-1 are usable, 09-23 are not
+        k = 1 if h <= 7 else 2  # hours 00-07 local on D-1 are usable, 08-23 are not
         assert row.lag_same_hour == demand[t - pd.Timedelta(days=k)]
         exp7 = np.mean([demand[t - pd.Timedelta(days=k + i)] for i in range(7)])
         assert row.same_hour_mean7d == pytest.approx(exp7)
@@ -312,3 +312,26 @@ def test_lightgbm_params_are_defaults_plus_objective():
                  "num_iterations": 100}.items():
         assert float(p[k]) == v, k
     assert m.num_trees() == 100 or m.num_trees() <= 100
+
+
+def test_usable_hour_boundary_in_features(data):
+    """Stamp origin-3h (07:00 Chicago on D-1) is usable; origin-2h (08:00) is not."""
+    demand, wx1, wx2 = data
+    day = date(2024, 6, 15)
+    origin = baselines.decision_origin(day)
+    lu = baselines.last_usable_hour(day)
+    assert lu == origin - pd.Timedelta(hours=3)
+    f = F.origin_features(demand, wx1, wx2, day)
+    assert f.loc[utc("2024-06-15 12:00"), "lag_same_hour"] == demand[origin - pd.Timedelta(hours=3)]   # 07:00 -> D-1
+    assert f.loc[utc("2024-06-15 13:00"), "lag_same_hour"] == demand[utc("2024-06-13 13:00")]          # 08:00 -> D-2
+    assert (f["mean_last24"] == demand.loc[lu - pd.Timedelta(hours=23): lu].mean()).all()
+    # origin-2h changes nothing; origin-3h changes the 24 h mean and the 07:00 same-hour mean
+    d = demand.copy()
+    d.loc[origin - pd.Timedelta(hours=2)] += 5000
+    pd.testing.assert_frame_equal(F.origin_features(d, wx1, wx2, day), f)
+    d = demand.copy()
+    d.loc[origin - pd.Timedelta(hours=3)] += 5000
+    g = F.origin_features(d, wx1, wx2, day)
+    assert (g["mean_last24"] != f["mean_last24"]).all()
+    assert g.loc[utc("2024-06-15 12:00"), "same_hour_mean7d"] != f.loc[utc("2024-06-15 12:00"), "same_hour_mean7d"]
+    assert g.loc[utc("2024-06-15 13:00"), "same_hour_mean7d"] == f.loc[utc("2024-06-15 13:00"), "same_hour_mean7d"]

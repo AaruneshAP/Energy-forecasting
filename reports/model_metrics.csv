@@ -1,5 +1,5 @@
 model,label,window,hours_scored,mase,avg_pinball,crps,coverage80,coverage90,mase_lgbm_minus_model,avg_pinball_lgbm_minus_model,crps_lgbm_minus_model,coverage80_lgbm_minus_model,coverage90_lgbm_minus_model
-lightgbm,LightGBM quantile (day-ahead),"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,0.830059,692.813949,1388.489197,0.592477,0.766016,0.0,0.0,0.0,0.0,0.0
-naive24,Seasonal naive 24,"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,1.307425,1579.140065,3158.28013,,,-0.477367,-886.326116,-1769.790934,,
-autoets_zza,AutoETS ZZA,"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,1.345853,1105.690149,2230.94869,0.706615,0.796269,-0.515794,-412.8762,-842.459494,-0.114138,-0.030253
-mstl,MSTL 24+168,"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,1.367117,1145.298738,2309.273436,0.641078,0.739016,-0.537058,-452.484789,-920.784239,-0.048601,0.027
+lightgbm,LightGBM quantile (day-ahead),"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,0.83795,697.487281,1398.365151,0.589899,0.763684,0.0,0.0,0.0,0.0,0.0
+naive24,Seasonal naive 24,"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,1.331434,1608.133008,3216.266016,,,-0.493484,-910.645727,-1817.900866,,
+autoets_zza,AutoETS ZZA,"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,1.348655,1105.284951,2230.260678,0.724718,0.809217,-0.510705,-407.797671,-831.895527,-0.134818,-0.045533
+mstl,MSTL 24+168,"2025-01-20 to 2026-12-01, 10:00 America/Chicago on D-1 origin",16296,1.380812,1153.911794,2326.652197,0.644023,0.741716,-0.542862,-456.424513,-928.287046,-0.054124,0.021969

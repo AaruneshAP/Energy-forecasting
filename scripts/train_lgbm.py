@@ -152,8 +152,8 @@ def main() -> None:
     a("\nPopulation weights: US Census Bureau metro-area figures, " + ", ".join(
         f"{c} {v:,}" for c, v in config.CITY_POPULATION.items()) + f". Source: {config.CITY_POPULATION_SOURCE}, "
       "the April 1 2020 estimates base (built from the 2020 Census), 2023 CBSA delineations.\n")
-    a("Demand lag handling: usable means stamp <= origin - 2 h (hour-beginning stamps, so the hour ended at least "
-      "1 h before the origin). Target hours 00:00-08:00 local read D-1; hours 09:00-23:00 read D-2 (D-1 has not "
+    a("Demand lag handling: usable means stamp <= origin - 3 h (hour-beginning stamps, so the hour ended at least "
+      "2 h before the origin). Target hours 00:00-07:00 local read D-1; hours 08:00-23:00 read D-2 (D-1 has not "
       "ended yet). A wall-clock hour that does not exist (02:00 on the spring-forward day) is skipped to the next "
       "older day; the repeated 01:00 on a fall-back day uses the standard-time occurrence. A genuinely missing "
       "value is never filled; the row is dropped.\n")
