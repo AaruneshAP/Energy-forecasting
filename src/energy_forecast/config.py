@@ -70,3 +70,17 @@ CITIES = {  # (latitude, longitude) decimal degrees, city centres
     "san_antonio": (29.4241, -98.4936),
     "austin": (30.2672, -97.7431),
 }
+
+# Population weights for the weighted temperature (Phase 3). Source: US Census Bureau, Vintage 2023 Metropolitan
+# and Micropolitan Statistical Area population estimates, file
+# https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/metro/totals/cbsa-est2023-alldata.csv
+# column ESTIMATESBASE2020 (the April 1, 2020 estimates base, which is built from the 2020 Census count),
+# read 2026-12-02. These are 2023 CBSA delineations, so they differ slightly from the 2020 delineations.
+CITY_POPULATION_SOURCE = ("https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/metro/totals/"
+                          "cbsa-est2023-alldata.csv (ESTIMATESBASE2020)")
+CITY_POPULATION = {
+    "houston": 7_149_604,      # CBSA 26420 Houston-Pasadena-The Woodlands, TX
+    "dallas": 7_637_398,       # CBSA 19100 Dallas-Fort Worth-Arlington, TX
+    "san_antonio": 2_558_115,  # CBSA 41700 San Antonio-New Braunfels, TX
+    "austin": 2_283_379,       # CBSA 12420 Austin-Round Rock-San Marcos, TX
+}
