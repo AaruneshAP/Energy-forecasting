@@ -1,0 +1,35 @@
+{
+ "response": {
+  "total": "3",
+  "frequency": "local-hourly",
+  "data": [
+   {
+    "period": "2024-03-10T00-06",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "1",
+    "value-units": "megawatthours"
+   },
+   {
+    "period": "2024-03-10T01-06",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "2",
+    "value-units": "megawatthours"
+   },
+   {
+    "period": "2024-03-10T03-05",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "3",
+    "value-units": "megawatthours"
+   }
+  ]
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "response": {
+  "total": "5",
+  "dateFormat": "YYYY-MM-DD\"T\"HH24",
+  "frequency": "hourly",
+  "data": [
+   {
+    "period": "2019-01-01T00",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "38397",
+    "value-units": "megawatthours"
+   },
+   {
+    "period": "2019-01-01T01",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "40387",
+    "value-units": "megawatthours"
+   },
+   {
+    "period": "2019-01-01T03",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "39769",
+    "value-units": "megawatthours"
+   },
+   {
+    "period": "2019-01-01T03",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": "39769",
+    "value-units": "megawatthours"
+   },
+   {
+    "period": "2019-01-01T04",
+    "respondent": "ERCO",
+    "respondent-name": "Electric Reliability Council of Texas, Inc.",
+    "type": "D",
+    "type-name": "Demand",
+    "value": null,
+    "value-units": "megawatthours"
+   }
+  ]
+ },
+ "request": {
+  "command": "/v2/electricity/rto/region-data/data/",
+  "params": {
+   "frequency": "hourly"
+  }
+ },
+ "apiVersion": "2.1.14"
+}

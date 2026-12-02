@@ -1,0 +1,26 @@
+# private / agent material
+private/
+prompts/
+LEARNING_NOTES.md
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.gemini/
+
+# secrets
+.env
+
+# data & artifacts
+data/
+*.parquet
+mlruns/
+
+# python / tooling
+.venv/
+.tools/
+.uv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
