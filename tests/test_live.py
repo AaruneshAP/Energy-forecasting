@@ -375,3 +375,38 @@ def test_scorecard_summary_counts():
     assert "Records: 3; scored: 2; waiting for actuals: 1" in card
     assert f"Missed days (no record, between the first and last record): {missed}" in card
     assert "| all | 2 | 48 |" in card and "waiting for actuals" in card
+
+
+# ---- code_dirty ---------------------------------------------------------------------------------------------------
+def _temp_repo(tmp_path, monkeypatch):
+    import subprocess
+
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                       check=True, capture_output=True)
+    git("init", "-q")
+    (tmp_path / ".gitignore").write_text("data/\n.venv/\n")
+    (tmp_path / "tracked.py").write_text("x = 1\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    monkeypatch.setattr(live.config, "ROOT", tmp_path)
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    return tmp_path
+
+
+def test_code_dirty_is_false_with_an_untracked_live_record_checkout(tmp_path, monkeypatch):
+    repo = _temp_repo(tmp_path, monkeypatch)
+    (repo / "live-record" / "records").mkdir(parents=True)          # the nested checkout of the live-record branch
+    (repo / "live-record" / "records" / "a.json").write_text("{}")
+    (repo / "data" / "live_cache").mkdir(parents=True)               # gitignored folders
+    (repo / "data" / "live_cache" / "x.parquet").write_text("p")
+    (repo / ".venv").mkdir()
+    (repo / ".venv" / "y").write_text("v")
+    info = live.code_info()
+    assert info["code_dirty"] is False and len(info["code_commit"]) == 40
+
+
+def test_code_dirty_is_true_when_a_tracked_file_is_modified(tmp_path, monkeypatch):
+    repo = _temp_repo(tmp_path, monkeypatch)
+    (repo / "tracked.py").write_text("x = 2\n")
+    assert live.code_info()["code_dirty"] is True

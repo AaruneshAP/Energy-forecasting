@@ -264,7 +264,7 @@ def code_info() -> dict:
         if not sha:
             sha = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True,
                                  check=True).stdout.strip()
-        dirty = bool(subprocess.run(["git", "-C", root, "status", "--porcelain"],
+        dirty = bool(subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"],
                                     capture_output=True, text=True, check=True).stdout.strip())
     except Exception:  # noqa: BLE001  git missing: record that fact rather than fail
         sha = sha or "unknown"
