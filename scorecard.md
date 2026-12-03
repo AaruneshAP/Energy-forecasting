@@ -21,7 +21,7 @@ naive24 MASE is the seasonal-naive-24 forecast built from the same demand the mo
 
 | target day | origin (Chicago) | hours | avg pinball | MASE | naive24 MASE | cov80 | cov90 | demand shortfall h | status |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-12-03 | 2026-12-02T10:00 | 24 | n/a | n/a | n/a | n/a | n/a | 0 | waiting for actuals (24 hours missing) |
+| 2026-12-03 | 2026-12-02T10:00 | 24 | n/a | n/a | n/a | n/a | n/a | 0 | waiting for actuals (13 hours missing) |
 
 ## Missed days
 
