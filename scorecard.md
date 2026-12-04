@@ -4,16 +4,16 @@ Model: Phase 3 LightGBM quantile (retrained at every run). Origin 10:00 America/
 
 ## Counts
 
-- Records: 1; scored: 0; waiting for actuals: 1
-- Missed days (no record, between the first and last record): 0
+- Records: 1; scored: 1; waiting for actuals: 0
+- Missed days (no record, origin deadline passed): 1
 
 ## Rolling summary (scored days; hour-weighted)
 
 | window | days | hours | avg pinball | MASE | naive24 MASE | cov80 | cov90 |
 |---|---|---|---|---|---|---|---|
-| last 7 days | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
-| last 30 days | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
-| all | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
+| last 7 days | 1 | 24 | 1221.5 | 1.201 | 1.181 | 0.458 | 0.458 |
+| last 30 days | 1 | 24 | 1221.5 | 1.201 | 1.181 | 0.458 | 0.458 |
+| all | 1 | 24 | 1221.5 | 1.201 | 1.181 | 0.458 | 0.458 |
 
 naive24 MASE is the seasonal-naive-24 forecast built from the same demand the model saw at that origin, on the same MASE scale; it is averaged over the days where it exists (not on the day after a spring-forward). Average pinball is over tau 0.1, 0.5, 0.9 (MWh/h). Coverage = share of hours inside q0.1-q0.9 (80%) and q0.05-q0.95 (90%).
 
@@ -21,8 +21,8 @@ naive24 MASE is the seasonal-naive-24 forecast built from the same demand the mo
 
 | target day | origin (Chicago) | hours | avg pinball | MASE | naive24 MASE | cov80 | cov90 | demand shortfall h | status |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-12-03 | 2026-12-02T10:00 | 24 | n/a | n/a | n/a | n/a | n/a | 0 | waiting for actuals (13 hours missing) |
+| 2026-12-03 | 2026-12-02T10:00 | 24 | 1221.5 | 1.201 | 1.181 | 0.458 | 0.458 | 0 | scored |
 
 ## Missed days
 
-None.
+2026-12-04
