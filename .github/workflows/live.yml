@@ -2,18 +2,25 @@ name: live-forecast
 
 # Daily day-ahead forecast record. Origin = 10:00 America/Chicago on D-1. The snapshot saves a record only when
 # the Chicago time is in [09:15, 10:00); every other run logs "outside window" and writes nothing.
-#   cron (UTC)  winter CST (UTC-6)  summer CDT (UTC-5)
-#   14:00       08:00 (outside)     09:00 (outside)
-#   14:30       08:30 (outside)     09:30 (INSIDE)
-#   15:00       09:00 (outside)     10:00 (outside, at the origin)
-#   15:30       09:30 (INSIDE)      10:30 (outside)
-# Exactly one slot is inside the window each day, in both seasons. The snapshot is idempotent.
+#   Cron grid: every 10 minutes from 14:00 to 15:50 UTC (12 slots).
+#   Winter CST (UTC-6) = 08:00-09:50 Chicago, inside the window at 15:20-15:50 UTC.
+#   Summer CDT (UTC-5) = 09:00-10:50 Chicago, inside the window at 14:20-14:50 UTC.
+# Several slots fall inside the window each day; the first one saves the record and the rest find it and do
+# nothing (the snapshot is idempotent), so the extra slots are retries for a failed or delayed run.
 on:
   schedule:
     - cron: "0 14 * * *"
+    - cron: "10 14 * * *"
+    - cron: "20 14 * * *"
     - cron: "30 14 * * *"
+    - cron: "40 14 * * *"
+    - cron: "50 14 * * *"
     - cron: "0 15 * * *"
+    - cron: "10 15 * * *"
+    - cron: "20 15 * * *"
     - cron: "30 15 * * *"
+    - cron: "40 15 * * *"
+    - cron: "50 15 * * *"
   workflow_dispatch:
 
 permissions:

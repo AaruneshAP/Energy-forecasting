@@ -375,25 +375,38 @@ def _f(x, nd=3):
     return "n/a" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:.{nd}f}"
 
 
-def build_scorecard(records: list[dict], demand: pd.Series) -> str:
+def missed_days(have: set, now=None) -> list[date]:
+    """Target days with no record. A day is missed iff its origin is after the first record's origin, its 10:00
+    Chicago origin (the deadline) has already passed at `now`, and it has no record. Days after the last record
+    count once their deadline has passed."""
+    if not have:
+        return []
+    now = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
+    now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
+    first_origin = baselines.decision_origin(min(have))
+    out, d = [], min(have)
+    while True:
+        d = (pd.Timestamp(d) + pd.Timedelta(days=1)).date()
+        origin = baselines.decision_origin(d)
+        if origin > now:
+            return out
+        if origin > first_origin and d not in have:
+            out.append(d)
+
+
+def build_scorecard(records: list[dict], demand: pd.Series, now=None) -> str:
     scored = [{"rec": r, **score_record(r, demand)} for r in records]
     done = [s for s in scored if s["status"] == "scored"]
     pending = [s for s in scored if s["status"] != "scored"]
     have = {date.fromisoformat(r["target_day"]) for r in records}
-    missed = []
-    if have:
-        d = min(have)
-        while d <= max(have):
-            if d not in have:
-                missed.append(d)
-            d = (pd.Timestamp(d) + pd.Timedelta(days=1)).date()
+    missed = missed_days(have, now)
     L_ = ["# Live day-ahead scorecard\n",
           "Model: Phase 3 LightGBM quantile (retrained at every run). Origin 10:00 America/Chicago on D-1; a record "
           "is saved only by a run between 09:15 and 10:00 Chicago time on D-1, so a day the job missed has no "
           "record. Actuals: EIA ERCO hourly demand. EIA's day-ahead forecast is not part of this record.\n",
           "## Counts\n",
           f"- Records: {len(records)}; scored: {len(done)}; waiting for actuals: {len(pending)}",
-          f"- Missed days (no record, between the first and last record): {len(missed)}\n",
+          f"- Missed days (no record, origin deadline passed): {len(missed)}\n",
           "## Rolling summary (scored days; hour-weighted)\n",
           "| window | days | hours | avg pinball | MASE | naive24 MASE | cov80 | cov90 |", "|---|---|---|---|---|---|---|---|"]
     for name, n in (("last 7 days", 7), ("last 30 days", 30), ("all", None)):

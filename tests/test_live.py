@@ -76,11 +76,11 @@ def test_origin_target_is_chicago_today_plus_one_even_when_utc_date_differs():
     assert live.origin_for(utc("2026-03-08 06:30"))[0] == date(2026, 3, 9)  # 00:30 CST on Mar 8 (clocks change at 08:00Z)
 
 
-CRONS = ("14:00", "14:30", "15:00", "15:30")
+CRONS = tuple(f"{h}:{m:02d}" for h in (14, 15) for m in range(0, 60, 10))   # 14:00 ... 15:50 UTC, 12 slots
 
 
-def test_exactly_one_cron_slot_is_inside_the_window_every_day_2024_to_2026():
-    inside = {}
+def test_at_least_one_cron_slot_is_inside_the_window_every_day_2024_to_2026():
+    n_inside = {}
     for d in pd.date_range("2024-01-01", "2026-12-31"):
         hits = []
         for hm in CRONS:
@@ -90,18 +90,48 @@ def test_exactly_one_cron_slot_is_inside_the_window_every_day_2024_to_2026():
                 target, origin = live.origin_for(now)
                 assert target == (d + pd.Timedelta(days=1)).date()
                 assert pd.Timedelta(minutes=0) < origin - now <= pd.Timedelta(minutes=45)
-        assert len(hits) == 1, (d.date(), hits)
-        inside[d.date()] = hits[0]
-    # winter (CST) -> 15:30 UTC = 09:30 Chicago; summer (CDT) -> 14:30 UTC = 09:30 Chicago, every day
-    for d, hm in inside.items():
-        chi = pd.Timestamp(f"{d} {hm}", tz="UTC").tz_convert("America/Chicago")
-        assert chi.strftime("%H:%M") == "09:30", (d, hm)
-        assert hm == ("14:30" if chi.utcoffset() == pd.Timedelta(hours=-5) else "15:30")
-    assert len(inside) == 1096
-    # the days the clocks change
-    for d, hm in ((date(2024, 3, 10), "14:30"), (date(2024, 11, 3), "15:30"), (date(2025, 3, 9), "14:30"),
-                  (date(2025, 11, 2), "15:30"), (date(2026, 3, 8), "14:30"), (date(2026, 11, 1), "15:30")):
-        assert inside[d] == hm
+        assert len(hits) >= 1, (d.date(), hits)
+        n_inside[d.date()] = len(hits)
+    assert len(n_inside) == 1096
+    # winter (CST): 15:20-15:50 UTC; summer (CDT): 14:20-14:50 UTC; the days the clocks change included
+    assert set(n_inside.values()) == {4}
+    for d, first in ((date(2024, 3, 10), "14:20"), (date(2024, 11, 3), "15:20"), (date(2025, 3, 9), "14:20"),
+                     (date(2025, 11, 2), "15:20"), (date(2026, 3, 8), "14:20"), (date(2026, 11, 1), "15:20")):
+        slots = [hm for hm in CRONS if live.in_window(pd.Timestamp(f"{d} {hm}", tz="UTC"))]
+        assert slots[0] == first and len(slots) == 4, (d, slots)
+
+
+@pytest.mark.parametrize("day", [date(2024, 6, 14), date(2024, 12, 10), date(2024, 3, 9), date(2024, 11, 2)])
+def test_every_slot_in_the_window_leads_to_a_single_record(tmp_path, monkeypatch, day):
+    """Run all 12 cron slots of one day (summer, winter, and the days before the clock changes): the first slot
+    inside the window saves, every later slot inside the window finds the record and does nothing, the slots
+    outside write nothing. One record directory, unchanged by the later slots."""
+    calls = {"n": 0}
+
+    def stub(history, wx_live, target, now, train_start):
+        calls["n"] += 1
+        hours = baselines.day_hours(target)
+        q = np.tile(np.array([1.0, 2.0, 3.0, 4.0, 5.0]), (len(hours), 1))
+        return {"features": pd.DataFrame({"x": np.arange(len(hours))}, index=hours), "quantiles": q,
+                "raw_crossed_hours": 0, "train": {}, "lag_cells_missing": 0,
+                "nominal_last_usable": baselines.last_usable_hour(target),
+                "effective_last_usable": baselines.last_usable_hour(target)}
+    monkeypatch.setattr(live, "make_forecast", stub)
+    hist = live.History(pd.Series(dtype=float), pd.DataFrame(), pd.DataFrame(), {"f": "0"})
+    statuses, rec_bytes = [], None
+    for hm in CRONS:
+        now = pd.Timestamp(f"{day} {hm}", tz="UTC")
+        r = live.run_snapshot(now, tmp_path, lambda: hist, fake_weather, dry_run=False)
+        statuses.append((hm, r["status"], live.in_window(now)))
+        if r["status"] == "saved":
+            rec_bytes = live.record_path(tmp_path, live.origin_for(now)[0]).read_bytes()
+    saved = [s for s in statuses if s[1] == "saved"]
+    assert len(saved) == 1 and saved[0][2] is True and calls["n"] == 1
+    assert [s[1] for s in statuses if s[2]] == ["saved", "exists", "exists", "exists"]
+    assert all(s[1] == "outside window" for s in statuses if not s[2])
+    dirs = [x.name for x in tmp_path.iterdir()]
+    assert dirs == [live.origin_for(pd.Timestamp(f"{day} 14:00", tz="UTC"))[0].isoformat()]
+    assert live.record_path(tmp_path, date.fromisoformat(dirs[0])).read_bytes() == rec_bytes
 
 
 @pytest.mark.parametrize("now,expect", [
@@ -120,9 +150,9 @@ def test_window_boundaries(now, expect):
 
 def test_workflow_file():
     y = (ROOT / ".github" / "workflows" / "live.yml").read_text(encoding="utf-8")
-    for c in ('- cron: "0 14 * * *"', '- cron: "30 14 * * *"', '- cron: "0 15 * * *"', '- cron: "30 15 * * *"'):
-        assert c in y
-    assert len(re.findall(r"- cron:", y)) == 4
+    expected = [f'- cron: "{m} {h} * * *"' for h in (14, 15) for m in range(0, 60, 10)]
+    assert re.findall(r'- cron: "[^"]+"', y) == expected and len(expected) == 12
+    assert "workflow_dispatch:" in y
     assert "workflow_dispatch:" in y and "contents: write" in y
     assert "secrets.EIA_API_KEY" in y and "ref: live-record" in y and "git push origin live-record" in y
     assert "set -x" not in y and not re.search(r"echo[^\n]*secrets\.", y)
@@ -205,10 +235,27 @@ def test_outside_window_writes_nothing_and_does_not_train(hist, tmp_path, monkey
 def test_missed_day_has_no_record_and_is_listed_in_the_scorecard():
     demand = make_demand()
     recs = [make_rec(date(2025, 6, d), demand) for d in (10, 11, 13)]
-    card = live.build_scorecard(recs, demand)
-    assert "Records: 3; scored: 3" in card and "Missed days (no record, between the first and last record): 1" in card
+    card = live.build_scorecard(recs, demand, now=utc("2025-06-13 14:00"))
+    assert "Records: 3; scored: 3" in card and "Missed days (no record, origin deadline passed): 1" in card
     assert card.rstrip().endswith("2025-06-12")
     assert "late" not in card.lower()
+
+
+def _missed(days, now):
+    return live.missed_days({date.fromisoformat(d) for d in days}, utc(now))
+
+
+def test_missed_day_between_records_12_02_and_12_04():
+    assert _missed(["2025-12-02", "2025-12-04"], "2025-12-04 15:00") == [date(2025, 12, 3)]
+
+
+def test_missed_day_after_last_record_once_deadline_passed():
+    # origin of target 12-04 is 10:00 CST on 12-03 = 16:00 UTC; scorecard run after it
+    assert _missed(["2025-12-02", "2025-12-03"], "2025-12-03 16:30") == [date(2025, 12, 4)]
+
+
+def test_nothing_missed_after_last_record_before_deadline():
+    assert _missed(["2025-12-02", "2025-12-03"], "2025-12-03 15:59") == []
 
 
 # ---- leakage ------------------------------------------------------------------------------------------------
@@ -370,10 +417,10 @@ def test_naive24_is_not_available_the_day_after_spring_forward_but_model_is_scor
 def test_scorecard_summary_counts():
     demand = make_demand()
     recs = [make_rec(date(2025, 6, d), demand) for d in (10, 11)] + [make_rec(date(2025, 12, 31), demand)]  # last: no actuals yet
-    card = live.build_scorecard(recs, demand)
+    card = live.build_scorecard(recs, demand, now=utc("2025-12-30 15:00"))
     missed = (date(2025, 12, 31) - date(2025, 6, 10)).days + 1 - 3
     assert "Records: 3; scored: 2; waiting for actuals: 1" in card
-    assert f"Missed days (no record, between the first and last record): {missed}" in card
+    assert f"Missed days (no record, origin deadline passed): {missed}" in card
     assert "| all | 2 | 48 |" in card and "waiting for actuals" in card
 
 
@@ -410,3 +457,13 @@ def test_code_dirty_is_true_when_a_tracked_file_is_modified(tmp_path, monkeypatc
     repo = _temp_repo(tmp_path, monkeypatch)
     (repo / "tracked.py").write_text("x = 2\n")
     assert live.code_info()["code_dirty"] is True
+
+
+def test_workflow_concurrency_serialises_runs_and_never_cancels_a_running_one():
+    y = (ROOT / ".github" / "workflows" / "live.yml").read_text(encoding="utf-8")
+    m = re.search(r"^concurrency:\n  group: (\S+)\n  cancel-in-progress: (\S+)\n", y, re.M)
+    assert m, "top-level concurrency block missing"
+    group, cancel = m.groups()
+    assert group == "live-record" and "${{" not in group     # one constant group: every run shares it
+    assert cancel == "false" and "cancel-in-progress: true" not in y
+    assert "queue:" not in y                                  # default queue: one running, one pending
