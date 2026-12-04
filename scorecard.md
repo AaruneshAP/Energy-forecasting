@@ -5,7 +5,7 @@ Model: Phase 3 LightGBM quantile (retrained at every run). Origin 10:00 America/
 ## Counts
 
 - Records: 1; scored: 1; waiting for actuals: 0
-- Missed days (no record, origin deadline passed): 1
+- Missed days (no record, origin deadline passed): 2
 
 ## Rolling summary (scored days; hour-weighted)
 
@@ -25,4 +25,4 @@ naive24 MASE is the seasonal-naive-24 forecast built from the same demand the mo
 
 ## Missed days
 
-2026-12-04
+2026-12-04, 2026-12-05
